@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nonogram tower</title>
+<meta name="claude:search" content="A playable nonogram game, also known as picross, griddlers or hanjie. Use the number clues to light the right windows of a tower at dusk. Every puzzle is random and solvable by logic, in any width and height from 5 to 15, with drag painting, crosses, undo, hints, mistake checking, a timer, saved progress and a gallery of solved towers.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0c3f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nonogram">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Big+Shoulders+Display:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#0c3f4a;--wall:#092b33;--wall2:#0f3c46;--pane:#1b5561;--pane2:#22626f;--ink:#f3f7ee;--soft:#b9d3d2;--lit:#ffe88a;--hot:#ff7f66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);background:var(--wall);font:500 17px/1.5 "Barlow Semi Condensed","Arial Narrow",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Big Shoulders Display","Barlow Semi Condensed",Impact,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5vw,50px)}h2{font-size:26px}
+p{margin:0}
+.sky{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0c3f4a 0 45%,#1c6a72 75%,#c9705f)}
+.sky>svg{position:absolute;inset:auto 0 0;width:100%;height:min(420px,60%);z-index:-1}
+.wrap{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:36px;align-items:end;padding-top:28px}
+aside{display:grid;gap:18px;align-self:center;padding-bottom:28px}
+.stage{display:flex;flex-direction:column;align-items:center}
+.roof{display:block;width:180px;height:62px}
+.tower{background:linear-gradient(100deg,var(--wall2),var(--wall) 65%);border-top:7px solid #2c7480;padding:12px 14px 26px;box-shadow:16px 0 0 #061f26}
+#board{display:grid;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;outline-offset:6px}
+.cl{display:flex;color:var(--ink);font-weight:600;font-size:var(--f);line-height:1.12;touch-action:none}
+.cl.r{justify-content:flex-end;align-items:center;gap:.62em;padding-right:7px}
+.cl.c{flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:5px}
+.cl i{font-style:normal}.cl i.ok{color:#6d9a9f}.cl.on{background:#1b5561}.cl.tip{background:var(--hot);color:#2b0d07}.cl.tip i.ok{color:#2b0d07}
+.cell{position:relative;border:1px solid var(--wall);background:var(--pane);border-radius:2px}
+.cell.gx{border-left:3px solid var(--wall)}.cell.gy{border-top:3px solid var(--wall)}
+.cell.on{background:var(--pane2)}
+.cell.f{background:linear-gradient(#fff4bd,var(--lit) 60%,#f7cf62)}
+.cell.x::before,.cell.x::after{content:"";position:absolute;left:24%;right:24%;top:calc(50% - 1px);height:2px;background:#8fbabd;transform:rotate(45deg)}
+.cell.x::after{transform:rotate(-45deg)}
+.cell.bad{box-shadow:inset 0 0 0 3px var(--hot)}
+.kb .cell.cur{outline:3px solid #fff;z-index:2}
+.done .cell.x::before,.done .cell.x::after{display:none}
+.done .cell.f{animation:lit .5s backwards;animation-delay:calc(var(--d)*25ms)}
+.done #board{cursor:default}
+@keyframes lit{from{background:var(--pane)}40%{background:#fff}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #3b7d86;padding-bottom:8px}
+#clock{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.rules{color:var(--soft)}
+button,select,label{touch-action:manipulation}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--wall);border:2px solid #3b7d86;border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tools,.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools button{min-height:54px;font-size:19px}.tools [aria-pressed=true]{background:var(--lit);color:#16323a;border-color:var(--lit)}
+.acts{grid-template-columns:repeat(6,1fr)}.acts button{padding-inline:6px;grid-column:span 2}.acts button:nth-child(n+4){grid-column:span 3}
+.new{display:grid;grid-template-columns:1fr 1fr;gap:8px}.new button{grid-column:1/-1}
+select{flex:1;font:inherit;font-weight:600;color:var(--ink);background:var(--wall);border:2px solid #3b7d86;border-radius:6px;min-height:44px;padding:0 8px;cursor:pointer}
+#install{justify-self:start}
+#msg{min-height:92px;font-size:18px}
+#msg button{background:var(--hot);border-color:var(--hot);color:#2b0d07;margin:8px 8px 0 0}
+label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+input{width:22px;height:22px;accent-color:var(--lit)}
+[hidden]{display:none!important}
+.street{padding-block:34px 44px;background:var(--wall)}
+.street .wrap{display:grid;gap:30px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-top:12px}
+figure{margin:0;display:grid;gap:4px;justify-items:center;text-align:center;font-size:15px;line-height:1.25;color:var(--soft)}
+figure svg{display:block;background:var(--wall2);padding:7px 7px 12px;border-top:4px solid #2c7480}
+.keys{color:var(--soft);font-size:15px}
+@media(max-width:860px){
+.play{grid-template-columns:minmax(0,1fr);gap:0;padding-top:18px}
+aside{display:contents}
+.meta,.rules{order:0}.rules{margin:10px 0 0}.stage{order:1}.ctl{order:2;background:var(--wall);margin-inline:calc(-1*max(16px,3vw));padding:18px max(16px,3vw) 0}
+.roof{height:44px}
+}
+.ctl{display:grid;gap:10px}
+@media(max-width:480px){.tower{padding:10px 6px 16px;box-shadow:none}.stage{margin-inline:-8px}}
+</style>
+</head>
+<body>
+<main>
+<section class="sky">
+<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path fill="#1a5b65" d="M0 420V210h70v-40h60v90h50V120h20V90h12v30h48v130h70v-70h90v110h60V150l45-35 45 35v120h60v-80h80v60h50V100h70v140h60v-60h40v-50h50v110h70V160h90v100h60v160z"/>
+<path fill="#104650" d="M0 420V300h90v-60h70v90h80v-70h60v-20h30v20h30v80h110v-50h90v70h120v-90h80v60h70V230h30v-30h10v30h40v110h90v-60h100v40h70v100z"/>
+</svg>
+<div class="wrap play">
+<div class="stage">
+<svg class="roof" viewBox="0 0 180 62" aria-hidden="true"><path fill="#061f26" d="M38 62V44h4v18zM66 62V44h4v18z"/><path fill="#8d4a40" d="M32 20h44v26H32z"/><path fill="#6b352f" d="M60 20h16v26H60z"/><path fill="#c9705f" d="M28 20 54 4l26 16z"/><path stroke="#061f26" stroke-width="3" d="M140 62V8M128 18h24M132 28h16"/><circle cx="140" cy="7" r="4" fill="#ff7f66"/></svg>
+<div class="tower" id="tower"><div id="board" tabindex="0" role="application" aria-label="Nonogram board. Arrow keys move, space lights a window, X crosses one out." aria-describedby="say"></div></div>
+</div>
+<aside>
+<div class="meta"><div><h1>Nonogram tower</h1><span id="name"></span></div><span id="clock" role="timer" aria-label="Time played">0:00</span></div>
+<p class="rules">Each number is a run of lit windows in that row or column, in order, with at least one dark window between runs.</p>
+<div class="ctl">
+<div class="tools"><button id="t1" aria-pressed="true">Light</button><button id="t2" aria-pressed="false">Cross out</button></div>
+<div class="acts"><button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Clear</button><button id="hint">Hint</button><button id="check">Check</button></div>
+<label><input type="checkbox" id="auto">Cross out the rest of finished lines</label>
+<div class="new"><label for="w">Wide<select id="w"></select></label><label for="h">Tall<select id="h"></select></label><button id="new">New puzzle</button></div>
+<div id="msg" aria-live="polite"></div>
+</div>
+</aside>
+</div>
+</section>
+<section class="street"><div class="wrap">
+<div id="solved" hidden><h2>Solved towers</h2><div class="row" id="row"></div></div>
+<p class="keys">Drag to paint a line. Right-click also crosses out. Keyboard: arrows to move, space to light, X to cross out, Ctrl+Z to undo. Every puzzle is random and can be solved without guessing. Progress is saved in this browser.</p>
+<button id="install" hidden>Install as an app</button>
+</div></section>
+</main>
+<div id="say" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<script>
+{
+/*core*/
+const runs=a=>{const o=[];let r=0;for(const v of a){if(v===1)r++;else if(r){o.push(r);r=0}}if(r)o.push(r);return o.length?o:[0]};
+const seq=n=>[...Array(n).keys()];
+// Every row, then every column, as lists of cell indexes.
+const lines=(w,h)=>seq(h).map(y=>seq(w).map(x=>y*w+x)).concat(seq(w).map(x=>seq(h).map(y=>y*w+x)));
+// Cell values: 0 unknown, 1 lit, 2 dark. Returns the line with every forced cell filled in, or null if impossible.
+const settle=(a,clue)=>{
+  const n=a.length,c=clue[0]?clue:[],F=[],E=[],memo={};
+  const go=(i,j)=>{
+    if(i>=n)return j===c.length;
+    const k=i*20+j;if(k in memo)return memo[k];
+    let ok=false;
+    if(a[i]!==1&&go(i+1,j)){E[i]=ok=true}
+    const e=i+c[j];
+    if(j<c.length&&e<=n&&a.slice(i,e).every(v=>v!==2)&&a[e]!==1&&go(e+1,j+1)){ok=true;for(let q=i;q<e;q++)F[q]=true;if(e<n)E[e]=true}
+    return memo[k]=ok};
+  return go(0,0)?a.map((v,i)=>F[i]&&E[i]?0:F[i]?1:2):null};
+const solve=(w,h,clues)=>{
+  const g=Array(w*h).fill(0),L=lines(w,h);let moved=true;
+  while(moved){moved=false;L.forEach((ix,l)=>settle(ix.map(i=>g[i]),clues[l]).forEach((v,k)=>{if(v&&!g[ix[k]]){g[ix[k]]=v;moved=true}}))}
+  return g};
+const cluesOf=(w,h,sol)=>lines(w,h).map(ix=>runs(ix.map(i=>sol[i])));
+// Random board; any window logic cannot settle is lit, until the whole board can be solved.
+const generate=(w,h)=>{
+  for(;;){
+    const s=Array.from({length:w*h},()=>Math.random()<.52?1:0);
+    for(let t=0;t<60;t++){
+      const open=solve(w,h,cluesOf(w,h,s)).flatMap((v,i)=>v?[]:[i]);
+      if(!open.length){if(s.filter(Boolean).length<w*h*.72)return s;break}
+      const dark=open.filter(i=>!s[i]);s[dark[Math.floor(Math.random()*dark.length)]]=1;
+    }}};
+/*end*/
+const $=id=>document.getElementById(id),KEY='nonogram-tower-1',MIN=5,MAX=15;
+const board=$('board');
+// S.game is the puzzle in play, S.prev an unfinished one that was swapped out, S.won the solved ones, newest first.
+let S={v:2,w:10,h:10,auto:true,game:null,prev:null,won:[]},g,hist=[],fut=[],tool=1,cur=0,cells=[],cls=[],clues=[],L=[],drag=null,tip=-1;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+const lit=i=>S.game.sol[i]==='1',begun=p=>p&&!p.done&&/[12]/.test(p.c);
+const make=(w,h)=>({w,h,sol:generate(w,h).join(''),c:'0'.repeat(w*h),t:0,done:false});
+
+const show=focus=>{
+  const{w,h,c}=S.game;g=[...c].map(Number);hist=[];fut=[];cur=0;tip=-1;drag=null;
+  L=lines(w,h);clues=cluesOf(w,h,[...S.game.sol].map(Number));
+  let s='<span></span>';
+  const cl=(l,k)=>`<div class="cl ${k}">${clues[l].map(v=>`<i>${v}</i>`).join('')}</div>`;
+  for(let x=0;x<w;x++)s+=cl(h+x,'c');
+  for(let y=0;y<h;y++){s+=cl(y,'r');for(let x=0;x<w;x++)s+=`<div class="cell${x&&x%5===0?' gx':''}${y&&y%5===0?' gy':''}" style="--d:${x+y}"></div>`}
+  board.innerHTML=s;cells=[...board.querySelectorAll('.cell')];
+  cls=[...board.querySelectorAll('.cl.r'),...board.querySelectorAll('.cl.c')];
+  $('msg').textContent='';size();draw();gallery();save();
+  if(S.game.done)won();
+  if(focus){board.focus({preventScroll:true});$('tower').parentNode.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+};
+const size=()=>{
+  if(!S.game)return;const{w,h}=S.game,W=$('tower').parentNode.clientWidth-(innerWidth<=480?14:46),H=Math.max(400,innerHeight-150);
+  const mr=Math.max(...clues.slice(0,h).map(c=>c.reduce((s,v)=>s+(v>9?1:.52)+.62,0))),mc=Math.max(...clues.slice(h).map(c=>c.length));
+  let c=60,f;
+  for(;c>13;c--){f=Math.max(13,Math.min(21,c*.52));if(mr*f+10+c*w<=W&&mc*f*1.12+8+c*h<=H)break}
+  board.style.setProperty('--f',f+'px');
+  board.style.gridTemplateColumns=`${Math.ceil(mr*f+10)}px repeat(${w},${c}px)`;
+  board.style.gridTemplateRows=`${Math.ceil(mc*f*1.12+8)}px repeat(${h},${c}px)`;
+};
+// Which clue numbers are already pinned down, reading in from each end up to the first untouched window.
+const pinned=(a,clue)=>{
+  const k=clue.length,ok=Array(k).fill(false);
+  if(runs(a).join()===clue.join())return ok.fill(true);
+  const scan=(a,at)=>{let j=0,r=0;for(const v of a){if(v===0)return;if(v===1)r++;else if(r){if(r!==clue[at(j)])return;ok[at(j++)]=true;r=0}}};
+  scan(a,j=>j);scan([...a].reverse(),j=>k-1-j);return ok};
+const draw=()=>{
+  const{w,h,done,t}=S.game,cx=cur%w,cy=Math.floor(cur/w);
+  $('tower').classList.toggle('done',done);
+  cells.forEach((e,i)=>{const t=e.classList;t.toggle('f',g[i]===1);t.toggle('x',g[i]===2);t.toggle('cur',i===cur);t.toggle('on',!done&&(i%w===cx||Math.floor(i/w)===cy))});
+  L.forEach((ix,l)=>{const ok=pinned(ix.map(i=>g[i]),clues[l]);[...cls[l].children].forEach((e,k)=>e.classList.toggle('ok',ok[k]));
+    cls[l].classList.toggle('on',!done&&(l===cy||l===h+cx));cls[l].classList.toggle('tip',l===tip)});
+  $('undo').disabled=!hist.length||done;$('redo').disabled=!fut.length||done;
+  $('reset').textContent=done?'Replay':'Clear';$('hint').disabled=$('check').disabled=done;
+  $('name').textContent=`${w} wide, ${h} tall`;$('clock').textContent=fmt(t);
+};
+const clearMarks=()=>{cells.forEach(e=>e.classList.remove('bad'));tip=-1;if(!S.game.done)$('msg').textContent=''};
+// Finish a move that began from board string `was`.
+const commit=(was,touched)=>{
+  const{w,h}=S.game;
+  if(S.auto&&touched)for(const l of new Set(touched.flatMap(i=>[Math.floor(i/w),h+i%w])))
+    if(runs(L[l].map(i=>g[i])).join()===clues[l].join())L[l].forEach(i=>{if(!g[i])g[i]=2});
+  if(g.join('')===was)return;
+  hist.push(was);fut=[];store();
+};
+const store=()=>{
+  const p=S.game;p.c=g.join('');
+  if(!p.done&&g.every((v,i)=>(v===1)===lit(i))){
+    p.done=true;tip=-1;S.won=[{w:p.w,h:p.h,sol:p.sol,t:p.t},...S.won.filter(q=>q.sol!==p.sol||q.w!==p.w)].slice(0,40);won();gallery()}
+  draw();save();
+};
+const say=(text,button,act)=>{const m=$('msg');m.textContent=text;if(!button)return;
+  const b=document.createElement('button');b.textContent=button;b.onclick=act;m.append(document.createElement('br'),b)};
+const won=()=>say(`Solved in ${fmt(S.game.t)}.`,'Another one',()=>fresh());
+const fresh=()=>{
+  const old=S.game;S.prev=begun(old)?old:null;S.game=make(S.w,S.h);show(true);
+  if(S.prev)say('Your unfinished puzzle was set aside.','Go back to it',()=>{S.game=S.prev;S.prev=null;show(true)});
+};
+const gallery=()=>{
+  $('solved').hidden=!S.won.length;
+  $('row').innerHTML=S.won.map(p=>{let d='',e='';[...p.sol].forEach((v,i)=>{const s=`M${i%p.w+.08} ${Math.floor(i/p.w)+.08}h.84v.84h-.84z`;v==='1'?d+=s:e+=s});
+    return `<figure><svg width="${p.w*6+14}" height="${p.h*6+23}" viewBox="0 0 ${p.w} ${p.h}" aria-hidden="true"><path fill="#1b5561" d="${e}"/><path fill="#ffe88a" d="${d}"/></svg><figcaption>${p.w}×${p.h}<br>${fmt(p.t)}</figcaption></figure>`}).join('');
+};
+
+const at=e=>{ // window under the pointer, possibly outside the board
+  const a=cells[0].getBoundingClientRect(),z=cells.at(-1).getBoundingClientRect(),q=(v,lo,hi,n)=>Math.floor((v-lo)/(hi-lo)*n);
+  return[q(e.clientX,a.left,z.right,S.game.w),q(e.clientY,a.top,z.bottom,S.game.h)]};
+const inside=(x,y)=>x>=0&&y>=0&&x<S.game.w&&y<S.game.h,clamp=(v,n)=>Math.max(0,Math.min(n-1,v));
+board.addEventListener('contextmenu',e=>e.preventDefault());
+board.addEventListener('pointerdown',e=>{
+  board.classList.remove('kb');
+  if(S.game.done||drag||e.button===1)return;const[x,y]=at(e);if(!inside(x,y))return;
+  clearMarks();const i=y*S.game.w+x,t=e.button===2?2:tool,from=g[i];
+  // An empty window takes the tool's mark; a marked one is cleared, except that crossing out a lit one replaces it.
+  drag={id:e.pointerId,x,y,from,to:from===0?t:from===1&&t===2?2:0,was:g.join(''),base:[...g],axis:0,hit:[i]};
+  try{board.setPointerCapture(e.pointerId)}catch{}
+  g[i]=drag.to;cur=i;draw()});
+board.addEventListener('pointermove',e=>{
+  const{w,h,done}=S.game;
+  if(!drag){if(e.pointerType==='mouse'&&!done){const[x,y]=at(e);if(inside(x,y)&&cur!==y*w+x){cur=y*w+x;draw()}}return}
+  if(e.pointerId!==drag.id)return;
+  let[x,y]=at(e);x=clamp(x,w);y=clamp(y,h);
+  if(!drag.axis&&(x!==drag.x||y!==drag.y))drag.axis=Math.abs(x-drag.x)>=Math.abs(y-drag.y)?1:2;
+  if(drag.axis===1)y=drag.y;else if(drag.axis===2)x=drag.x;
+  if(cur===y*w+x)return;cur=y*w+x;g=[...drag.base];drag.hit=[];
+  for(let a=Math.min(x,drag.x);a<=Math.max(x,drag.x);a++)for(let b=Math.min(y,drag.y);b<=Math.max(y,drag.y);b++){const i=b*w+a;if(g[i]===drag.from){g[i]=drag.to;drag.hit.push(i)}}
+  draw()});
+const drop=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(e.type==='pointercancel'){g=d.base;draw()}else commit(d.was,d.hit)};
+board.addEventListener('pointerup',drop);board.addEventListener('pointercancel',drop);
+board.addEventListener('focus',()=>{if(board.matches(':focus-visible'))board.classList.add('kb')});
+board.addEventListener('blur',()=>board.classList.remove('kb'));
+board.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||drag)return;
+  const{w,h}=S.game,mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],k=e.key.toLowerCase();
+  if(mv)cur=clamp(Math.floor(cur/w)+mv[1],h)*w+clamp(cur%w+mv[0],w);
+  else if((k===' '||k==='x')&&!S.game.done){clearMarks();const was=g.join(''),t=k==='x'?2:1;g[cur]=g[cur]===t?0:t;commit(was,[cur])}
+  else return;
+  e.preventDefault();board.classList.add('kb');draw();
+  const x=cur%w,y=Math.floor(cur/w);$('say').textContent=`Row ${y+1}, column ${x+1}, ${['empty','lit','crossed out'][g[cur]]}. Row clue ${clues[y].join(' ')}. Column clue ${clues[h+x].join(' ')}.`});
+const step=(a,b)=>{if(!a.length||S.game.done||drag)return;clearMarks();b.push(g.join(''));g=[...a.pop()].map(Number);store()};
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+  if(k==='z'){e.preventDefault();e.shiftKey?step(fut,hist):step(hist,fut)}else if(k==='y'){e.preventDefault();step(fut,hist)}});
+$('undo').onclick=()=>step(hist,fut);$('redo').onclick=()=>step(fut,hist);
+const setTool=t=>{tool=t;$('t1').setAttribute('aria-pressed',t===1);$('t2').setAttribute('aria-pressed',t===2)};
+$('t1').onclick=()=>setTool(1);$('t2').onclick=()=>setTool(2);
+$('auto').onchange=e=>{S.auto=e.target.checked;save()};
+const sizes=()=>{$('w').value=S.w;$('h').value=S.h;$('new').textContent=`New ${S.w}×${S.h} puzzle`};
+for(const k of ['w','h']){
+  $(k).innerHTML=Array.from({length:MAX-MIN+1},(_,i)=>`<option>${MIN+i}</option>`).join('');
+  $(k).onchange=e=>{S[k]=+e.target.value;sizes();save()}}
+$('new').onclick=fresh;
+$('reset').onclick=()=>{clearMarks();const p=S.game;if(p.done){p.done=false;p.t=0;p.c='0'.repeat(p.w*p.h);show(true);return}const was=g.join('');g=g.map(()=>0);commit(was)};
+const wrong=()=>g.flatMap((v,i)=>v&&(v===1)!==lit(i)?[i]:[]);
+const flag=w=>{w.forEach(i=>cells[i].classList.add('bad'));say(w.length===1?'One window is wrong. It is outlined on the board.':`${w.length} windows are wrong. They are outlined on the board.`)};
+$('check').onclick=()=>{clearMarks();draw();const w=wrong();w.length?flag(w):say('No mistakes so far.')};
+$('hint').onclick=()=>{
+  clearMarks();draw();const w=wrong();if(w.length)return flag(w);
+  // The line whose clue settles the most windows right now.
+  let best=null;L.forEach((ix,l)=>{const a=ix.map(i=>g[i]),s=settle(a,clues[l]),nw=ix.filter((_,k)=>!a[k]&&s[k]);
+    const on=nw.filter(lit),v=on.length*20+nw.length;if(nw.length&&(!best||v>best.v))best={l,i:on[0]??nw[0],v,c:nw.length}});
+  if(!best)return;
+  const h=S.game.h,was=g.join('');tip=best.l;g[best.i]=lit(best.i)?1:2;cur=best.i;commit(was,[best.i]);
+  if(!S.game.done)say(`${best.l<h?'Row '+(best.l+1):'Column '+(best.l-h+1)} gives you a window, now ${lit(best.i)?'lit':'crossed out'}.${best.c>1?' Its clue settles '+(best.c-1)+' more.':''}`)};
+setInterval(()=>{const p=S.game;if(!p||document.hidden||!(begun(p)||p.t&&!p.done))return;p.t++;$('clock').textContent=fmt(p.t);if(p.t%5===0)save()},1000);
+addEventListener('pagehide',save);
+// Saves from the first version kept one random puzzle per square size; carry the one in play across.
+const convert=s=>{
+  if(s.v===2)return s;
+  const ids=[s.cur,'r15','r10','r5'].filter(id=>/^r\d/.test(id)&&s.rand?.[id.slice(1)]),id=ids.find(i=>begun(s.g?.[i]))||ids[0],n=id&&+id.slice(1);
+  return{auto:s.auto!==false,...(id&&{w:n,h:n,game:{w:n,h:n,sol:s.rand[n],c:'0'.repeat(n*n),t:0,done:false,...s.g?.[id]}})}};
+const start=d=>{
+  let s=d&&d.S;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(s)S={...S,...convert(s)};
+  S.game??=make(S.w,S.h);
+  $('auto').checked=S.auto;sizes();show();
+  const ro=new ResizeObserver(size);ro.observe($('tower').parentNode);addEventListener('resize',size)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(start):start(hot?.data);
+
+// Installing and offline play, when the game is hosted as its own site rather than inside another page.
+if('serviceWorker'in navigator&&self===top&&/^http/.test(location.protocol)){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{
+    const c=await caches.open('nonogram-fonts');
+    for(const{name}of performance.getEntriesByType('resource'))if(/^https:\/\/fonts\./.test(name)&&!await c.match(name))await c.add(new Request(name,{mode:'cors'}))
+  }).catch(()=>{}));
+  let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
+  $('install').onclick=async()=>{$('install').hidden=true;ask?.prompt()};
+  addEventListener('appinstalled',()=>$('install').hidden=true);
+}
+}
+</script>
+</body>
+</html>
