@@ -1,5 +1,5 @@
 // Offline support. The page is fetched fresh when online, so a new deploy shows up on the next visit.
-const CACHE = 'nonogram-app-1', FONTS = 'nonogram-fonts';
+const CACHE = 'nonogram-app-2', FONTS = 'nonogram-fonts';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

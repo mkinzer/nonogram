@@ -1,6 +1,6 @@
-# Nonogram tower
+# Nonogram
 
-Random nonogram puzzles, any size from 5×5 to 15×15, all solvable without guessing. Installable and playable offline.
+Random nonogram puzzles, any size from 5×5 to 15×15 in five difficulty levels, all solvable without guessing. Installable and playable offline.
 
 Play: https://mkinzer.github.io/nonogram/
 
